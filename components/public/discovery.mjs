@@ -1,0 +1,4 @@
+export function buildSearch(values, preservePage=false){const params=new URLSearchParams();for(const key of ['q','category','regency','district','village','minPrice','maxPrice','minArea','maxArea','certificate','status','sort']){const value=values[key];if(value!==undefined&&String(value).trim())params.set(key,String(value).trim());}params.set('page',preservePage?String(values.page||1):'1');return params;}
+export function validCoordinates(p){return typeof p.latitude==='number'&&Number.isFinite(p.latitude)&&Math.abs(p.latitude)<=90&&typeof p.longitude==='number'&&Number.isFinite(p.longitude)&&Math.abs(p.longitude)<=180;}
+export function safeReturnPath(path){return typeof path==='string'&&path.startsWith('/')&&!path.startsWith('//')&&!path.includes('\\')&&!/[\u0000-\u001f]/.test(path)?path:'/dashboard';}
+export function currency(amount){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(amount);}
