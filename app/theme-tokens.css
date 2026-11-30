@@ -689,7 +689,7 @@ html[data-theme="dark"] .db-app button:focus-visible,html[data-theme="dark"] .db
 html[data-theme="dark"] .db-app h1,html[data-theme="dark"] .db-app h2,html[data-theme="dark"] .db-app h3,html[data-theme="dark"] .db-app h4{color:var(--papsel-color-accent-text-172b23,#172b23)}
 html[data-theme="dark"] .db-sidebar{background:var(--papsel-color-brand-003d2f,#003d2f);color:var(--papsel-color-on-brand-d5e4dd,#d5e4dd)}
 html[data-theme="dark"] .db-logo{border-bottom:1px solid var(--papsel-color-brand-border-ffffff12,#ffffff12)}
-html[data-theme="dark"] .db-logo img{background:var(--papsel-color-logo-paper-fff,#fff)}
+html[data-theme="dark"] .db-logo img{background:transparent}
 html[data-theme="dark"] .db-nav-group>span{color:var(--papsel-color-on-brand-8bad9d,#8bad9d)}
 html[data-theme="dark"] .db-nav-group a:hover{background:var(--papsel-color-brand-ffffff0b,#ffffff0b)}
 html[data-theme="dark"] .db-nav-group a.active{background:var(--papsel-color-brand-0c8f37,#0c8f37);color:var(--papsel-color-on-brand-fff,#fff);box-shadow:0 3px 12px var(--papsel-color-shadow-002e262b,#002e262b)}

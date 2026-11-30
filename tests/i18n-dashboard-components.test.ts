@@ -28,6 +28,7 @@ function dashboardModules(language:Language){
    if(id.endsWith('.css'))return {};
    if(id.startsWith('./')&&id!=='./model')return load(id.slice(2));
    if(id==='./model')return require(path.resolve('components/dashboard/model.ts'));
+   if(id==='@/lib/property-presentation')return require(path.resolve('lib/property-presentation.ts'));
    return require(id);
   };
   vm.runInNewContext('(function(require,module,exports){'+code+'\n})',{console,URLSearchParams})(localRequire,module,module.exports);

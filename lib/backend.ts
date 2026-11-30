@@ -6,6 +6,8 @@ import {listingActions,searchProperties} from './listings';
 import {dashboard,admin,platformActions} from './platform';
 import {accountActions,publicAgents} from './accounts';
 import {normalisePreferences,translate,type Language} from './i18n';
+import {workflowActions,workflowData} from './property-workflows';
+import {articleActions} from './articles';
 const ACCOUNT_ACTIONS=['forgotPassword','resetPassword','updateProfile','changePassword','revokeSession','updatePreferences','deleteAccountRequest'];
 export const uid=()=>randomUUID();
 export const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
@@ -48,15 +50,25 @@ export class Backend {
   await db.query('INSERT INTO notifications(id,user_id,title,message) VALUES($1,$2,$3,$4)',[uid(),userId,formatMessage(title,vars),formatMessage(message,vars)]);
  }
  async audit(actorId:string|null,action:string,targetId?:string,detail:object={},db=this.db){await db.query('INSERT INTO audit_logs(id,actor_id,action,target_id,detail) VALUES($1,$2,$3,$4,$5)',[uid(),actorId,action,targetId||null,JSON.stringify(detail)])}
- async session(userId:string){const token=randomBytes(32).toString('hex');await this.db.query("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+interval '30 days')",[uid(),userId,hash(token)]);return token}
+ async session(userId:string,checkedPasswordHash?:string){
+  const token=randomBytes(32).toString('hex');
+  await this.db.transaction(async tx=>{
+   // Serialize session issuance with password updates/suspension on the same user row.
+   const current=(await tx.query('SELECT password_hash,suspended FROM users WHERE id=$1 FOR UPDATE',[userId])).rows[0];
+   if(!current||current.suspended||(checkedPasswordHash!==undefined&&current.password_hash!==checkedPasswordHash))throw new ApiError('Email atau kata sandi salah',401);
+   await tx.query("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+interval '30 days')",[uid(),userId,hash(token)]);
+  });return token;
+ }
  async rate(key:string,limit=20){const r=await this.db.query(`INSERT INTO rate_limits(key,hits,reset_at) VALUES($1,1,now()+interval '15 minutes') ON CONFLICT(key) DO UPDATE SET hits=CASE WHEN rate_limits.reset_at<now() THEN 1 ELSE rate_limits.hits+1 END,reset_at=CASE WHEN rate_limits.reset_at<now() THEN now()+interval '15 minutes' ELSE rate_limits.reset_at END RETURNING hits`,[hash(key)]);if(r.rows[0].hits>limit)throw new ApiError('Terlalu banyak permintaan. Coba lagi nanti.',429)}
  async properties(filters:Record<string,string>={}){return searchProperties(this,filters)}
- async dashboard(c:Context,filters:Record<string,string>={}){return dashboard(this,c,filters)}
- async admin(c:Context){return admin(this,c)}
+ async dashboard(c:Context,filters:Record<string,string>={}){return {...await dashboard(this,c,filters),...await workflowData(this,c)}}
+ async admin(c:Context){return {...await admin(this,c),...await workflowData(this,c)}}
  async agents(id?:string){return publicAgents(this,id)}
  async action(action:string,p:any,c:Context):Promise<any>{
+  if(['saveArticle','archiveArticle'].includes(action))return articleActions(this,action,p,c);
+  if(['saveSearch','deleteSavedSearch','requestSurvey','updateSurvey'].includes(action)){await this.rate(`${action}:${c.rateKey||'local'}:${c.token?hash(c.token):'anonymous'}`,30);return workflowActions(this,action,p,c)}
   if(['saveListing','listingAction','moderateListing'].includes(action))return listingActions(this,action,p,c);
-  if(['register','login','forgotPassword','resetPassword'].includes(action))await this.rate(`${action}:${c.rateKey||'local'}:${p.email||''}`,action==='login'?10:6);
+  if(['register','login','forgotPassword','resetPassword'].includes(action))await this.rate(`${action}:${c.rateKey||'local'}:${typeof p.email==='string'?p.email.trim().toLowerCase():''}`,action==='login'?10:6);
   if(action==='register'){
    const v=z.object({name:z.string().trim().min(2).max(100),email,password,acceptTerms:z.literal(true)}).parse(p);const id=uid();
    try{await this.db.transaction(async tx=>{await tx.query('INSERT INTO users(id,name,email,password_hash) VALUES($1,$2,$3,$4)',[id,v.name,v.email,await bcrypt.hash(v.password,12)]);await tx.query('INSERT INTO user_profiles(user_id) VALUES($1)',[id]);await this.notify(id,'Selamat datang','Akun Anda siap. Iklan akan melalui moderasi.',tx)})}catch(e:any){if(e.code==='23505')throw new ApiError('Email sudah terdaftar',409);throw e}
@@ -65,7 +77,7 @@ export class Backend {
   if(action==='login'){
    const v=z.object({email,password:z.string().max(72)}).parse(p);const u=(await this.db.query('SELECT * FROM users WHERE email=$1',[v.email])).rows[0];
    if(!u||u.suspended||!await bcrypt.compare(v.password,u.password_hash))throw new ApiError('Email atau kata sandi salah',401);
-   const token=await this.session(u.id);await this.audit(u.id,'login',u.id);return {ok:true,user:await this.user(token),sessionToken:token};
+   const token=await this.session(u.id,u.password_hash);await this.audit(u.id,'login',u.id);return {ok:true,user:await this.user(token),sessionToken:token};
   }
   if(action==='logout'){if(c.token)await this.db.query('DELETE FROM sessions WHERE token_hash=$1',[hash(c.token)]);return {ok:true,clearSession:true}}
   if(ACCOUNT_ACTIONS.includes(action))return accountActions(this,action,p,c);

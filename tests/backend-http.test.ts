@@ -11,7 +11,8 @@ test('HTTP mutations require same origin and hide session token behind HttpOnly 
  try{
  assert.throws(()=>originGuard(new Request('http://localhost/api/action',{method:'POST',headers:{origin:'https://evil.example'}})),/Asal/);
  assert.throws(()=>originGuard(new Request('http://localhost/api/upload',{method:'POST'})),/Asal/);
- const req=new Request('http://localhost/api/action',{method:'POST',headers:{origin:'http://localhost','content-type':'application/json'},body:JSON.stringify({action:'register',name:'Account',email:'http@example.test',password:'LongPassword!123',acceptTerms:true})});
+ const origin=new URL(process.env.APP_URL||'http://localhost').origin;
+ const req=new Request(origin+'/api/action',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({action:'register',name:'Account',email:'http@example.test',password:'LongPassword!123',acceptTerms:true})});
  const res=await handleAction(req,app);assert.equal(res.status,200);assert.match(res.headers.get('set-cookie')||'',/HttpOnly/);assert.match(res.headers.get('cache-control')||'',/no-store/);const json=await res.json();assert.equal(json.sessionToken,undefined);assert.equal(json.user.email,'http@example.test');
  }finally{await db.close()}
 });

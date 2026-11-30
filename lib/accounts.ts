@@ -4,6 +4,7 @@ import {z} from 'zod';
 import {ApiError,hash,uid,type Backend,type Context} from './backend';
 import {contactEmail} from './platform';
 import {translate} from './i18n';
+import {requireTransactionActor} from './transaction-actor';
 export const securePassword=z.string().min(12).max(72).refine(v=>Buffer.byteLength(v,'utf8')<=72,'Kata sandi maksimal 72 byte');
 export async function accountActions(app:Backend,action:string,p:any,c:Context):Promise<any>{
  if(action==='forgotPassword'){
@@ -19,7 +20,15 @@ export async function accountActions(app:Backend,action:string,p:any,c:Context):
  }
  if(action==='resetPassword'){
   const v=z.object({token:z.string().min(32).max(256),password:securePassword}).parse(p);const pwd=await bcrypt.hash(v.password,12);
-  await app.db.transaction(async tx=>{const reset=(await tx.query('UPDATE password_resets SET used_at=now() WHERE token_hash=$1 AND used_at IS NULL AND expires_at>now() RETURNING user_id',[hash(v.token)])).rows[0];if(!reset)throw new ApiError('Tautan pengaturan ulang tidak valid atau kedaluwarsa');await tx.query('UPDATE users SET password_hash=$2 WHERE id=$1',[reset.user_id,pwd]);await tx.query('DELETE FROM sessions WHERE user_id=$1',[reset.user_id]);await tx.query('UPDATE password_resets SET used_at=now() WHERE user_id=$1 AND used_at IS NULL',[reset.user_id]);await app.notify(reset.user_id,'Kata sandi diubah','Semua sesi sebelumnya telah dicabut.',tx);await app.audit(reset.user_id,'resetPassword',reset.user_id,{},tx)});return {ok:true,clearSession:true};
+  await app.db.transaction(async tx=>{
+   const candidate=(await tx.query('SELECT user_id FROM password_resets WHERE token_hash=$1 AND used_at IS NULL AND expires_at>now()',[hash(v.token)])).rows[0];
+   if(!candidate)throw new ApiError('Tautan pengaturan ulang tidak valid atau kedaluwarsa');
+   // Match changePassword lock order, then recheck the link after acquiring the user lock.
+   await tx.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[candidate.user_id]);
+   const reset=(await tx.query('UPDATE password_resets SET used_at=now() WHERE token_hash=$1 AND user_id=$2 AND used_at IS NULL AND expires_at>now() RETURNING user_id',[hash(v.token),candidate.user_id])).rows[0];
+   if(!reset)throw new ApiError('Tautan pengaturan ulang tidak valid atau kedaluwarsa');
+   await tx.query('UPDATE users SET password_hash=$2 WHERE id=$1',[reset.user_id,pwd]);await tx.query('DELETE FROM sessions WHERE user_id=$1',[reset.user_id]);await tx.query('UPDATE password_resets SET used_at=now() WHERE user_id=$1 AND used_at IS NULL',[reset.user_id]);await app.notify(reset.user_id,'Kata sandi diubah','Semua sesi sebelumnya telah dicabut.',tx);await app.audit(reset.user_id,'resetPassword',reset.user_id,{},tx);
+  });return {ok:true,clearSession:true};
  }
  const u=await app.require(c);
  if(action==='updateProfile'){
@@ -30,13 +39,25 @@ export async function accountActions(app:Backend,action:string,p:any,c:Context):
   await app.db.transaction(async tx=>{await tx.query('UPDATE users SET name=$2 WHERE id=$1',[u.id,v.name]);await tx.query('UPDATE user_profiles SET phone=$2,address=$3,avatar_url=coalesce($4,avatar_url) WHERE user_id=$1',[u.id,v.phone,v.address,v.avatarUrl||null]);await app.audit(u.id,action,u.id,{},tx)});return {ok:true,user:await app.user(c.token)};
  }
  if(action==='changePassword'){
-  const v=z.object({currentPassword:z.string().max(72),password:securePassword}).parse(p);const row=(await app.db.query('SELECT password_hash FROM users WHERE id=$1',[u.id])).rows[0];if(!await bcrypt.compare(v.currentPassword,row.password_hash))throw new ApiError('Kata sandi saat ini tidak sesuai');const pwd=await bcrypt.hash(v.password,12);await app.db.transaction(async tx=>{await tx.query('UPDATE users SET password_hash=$2 WHERE id=$1',[u.id,pwd]);await tx.query('DELETE FROM sessions WHERE user_id=$1',[u.id]);await app.notify(u.id,'Kata sandi diubah','Silakan masuk kembali di semua perangkat.',tx);await app.audit(u.id,action,u.id,{},tx)});return {ok:true,clearSession:true};
+  const v=z.object({currentPassword:z.string().max(72),password:securePassword}).parse(p);
+  const row=(await app.db.query('SELECT password_hash FROM users WHERE id=$1',[u.id])).rows[0];
+  if(!row||!await bcrypt.compare(v.currentPassword,row.password_hash))throw new ApiError('Kata sandi saat ini tidak sesuai');
+  const pwd=await bcrypt.hash(v.password,12);
+  await app.db.transaction(async tx=>{
+   // bcrypt stays outside the lock; the checked credential must still be current.
+   await requireTransactionActor(tx,c,u.id,undefined,row.password_hash);
+   await tx.query('UPDATE users SET password_hash=$2 WHERE id=$1',[u.id,pwd]);
+   await tx.query('DELETE FROM sessions WHERE user_id=$1',[u.id]);
+   await tx.query('UPDATE password_resets SET used_at=now() WHERE user_id=$1 AND used_at IS NULL',[u.id]);
+   await app.notify(u.id,'Kata sandi diubah','Silakan masuk kembali di semua perangkat.',tx);
+   await app.audit(u.id,action,u.id,{},tx);
+  });return {ok:true,clearSession:true};
  }
  if(action==='revokeSession'){await app.db.query('DELETE FROM sessions WHERE id=$1 AND user_id=$2',[z.string().parse(p.sessionId),u.id]);return {ok:true}}
  if(action==='updatePreferences'){
   if(p.preferences&&typeof p.preferences==='object'&&Object.keys(p.preferences).some(key=>['__proto__','constructor','prototype'].includes(key)))throw new ApiError('Data tidak valid');
   const preferences=z.record(z.string().max(80),z.union([z.string().max(500),z.boolean(),z.number().finite(),z.array(z.string().max(100)).max(50)])).parse(p.preferences);
-  if('language' in preferences&&preferences.language!=='id'&&preferences.language!=='en')throw new ApiError('Bahasa tidak didukung');
+  if('language' in preferences&&preferences.language!=='id'&&preferences.language!=='en'&&preferences.language!=='zh')throw new ApiError('Bahasa tidak didukung');
   if('theme' in preferences&&preferences.theme!=='light'&&preferences.theme!=='dark'&&preferences.theme!=='system')throw new ApiError('Tema tidak didukung');
   if(JSON.stringify(preferences).length>10000)throw new ApiError('Preferensi terlalu besar');
   await app.db.transaction(async tx=>{

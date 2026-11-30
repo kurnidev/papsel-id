@@ -1,0 +1,3 @@
+/* Keep the added Wawasan entry on one line; use the existing drawer on tablets. */
+@media(min-width:1101px){.main-nav{gap:20px}.main-nav a{white-space:nowrap}.header-row{gap:24px}}
+@media(min-width:801px) and (max-width:1100px){.site-header .mobile-menu{display:flex;margin-left:auto;order:2;min-width:44px;min-height:44px}.site-header .header-actions{margin-left:auto;order:1}.site-header .main-nav{display:none;position:absolute;left:0;right:0;top:91px;background:var(--papsel-surface);border-bottom:1px solid var(--papsel-border);padding:15px 25px;z-index:99}.site-header .main-nav.open{display:flex;flex-direction:column;align-items:stretch;gap:0}.site-header .main-nav a{padding:13px 0;font-size:13px}.site-header .header-actions .login-link{display:none}}

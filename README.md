@@ -40,6 +40,13 @@ npm audit
 npm run build
 ```
 
+QA penambahan lahan/sewa memakai salinan aplikasi dan database sementara, bukan data utama. Jalankan satu per satu (port 3002 harus kosong):
+
+```bash
+QA_SCRIPT=scripts/verify-land-rental.mjs node.exe scripts/verify-isolated-admin.mjs
+QA_SCRIPT=scripts/verify-land-workflows.mjs node.exe scripts/verify-isolated-admin.mjs
+```
+
 Tes backend memakai PostgreSQL PGlite nyata, bukan respons database sintetis. Tes browser menggunakan Microsoft Edge terpasang. Browser test membuat akun/tiket/aktivitas nyata di database pengembangan; jangan jalankan terhadap produksi. QA admin opsional memakai `QA_ADMIN_EMAIL`, `QA_ADMIN_PASSWORD` lalu `node.exe scripts/verify-admin-ui.mjs`.
 
 ## Fitur dan batas
@@ -50,6 +57,10 @@ Tes backend memakai PostgreSQL PGlite nyata, bukan respons database sintetis. Te
 - Dashboard pengguna, iklan lima langkah, media, favorit, inquiry, verifikasi dan pengaturan.
 - Admin terpisah, moderasi approve/publish, inquiry terpusat, pengguna, lokasi, CMS dan audit.
 - Dokumen privat, role/owner authorization, cookie session, validasi, rate limiting lokal, export CSV/XLSX/PDF.
+- Jual/sewa dengan harga penawaran total/per m²/per hektare, periode sewa, deposit, minimum durasi, ketersediaan dan status disewa. Angka harga tidak otomatis dikalikan menjadi total transaksi.
+- Detail lahan/pertanian dan pengungkapan legal dari pemasang, koordinat publik perkiraan, serta batas lahan ilustratif (bukan hasil survei hukum). Titik temu survei tidak ditampilkan publik.
+- Masa berlaku iklan baru 90 hari, konfirmasi ulang tanpa melewati moderasi, perbandingan hingga tiga properti, pencarian tersimpan dan koordinasi survei melalui admin.
+- Kecocokan pencarian diperbarui saat panel akun dibuka/dimuat ulang; pemberitahuan dalam akun saja, bukan email atau scheduler latar belakang yang sudah terpasang.
 - Monetisasi/pembayaran tidak diimplementasikan sebagai simulasi. Konfigurasi kontak resmi dan pengiriman email memerlukan layanan nyata. Tidak ada klaim email terkirim jika integrasi kosong.
 
 Belum merupakan verifikasi produksi: remote PostgreSQL, SMTP/HTTP email delivery, WhatsApp, durable object storage, backup/restore, malware scanning, multi-instance distributed rate limiting, domain/TLS dan deployment harus diuji di staging. Analitik pengunjung bersifat perkiraan; metrik lanjutan tidak boleh diperlakukan sebagai identitas atau lokasi pengunjung terverifikasi.
@@ -57,6 +68,8 @@ Belum merupakan verifikasi produksi: remote PostgreSQL, SMTP/HTTP email delivery
 ## Dokumen
 - [Arsitektur](docs/ARCHITECTURE.md)
 - [Backend dan konfigurasi](docs/BACKEND.md)
+- [Kontrak fitur lahan/sewa](docs/LAND-RENTAL-IMPLEMENTATION.md)
+- [Operasional produksi dan backup/restore](docs/PRODUCTION-OPERATIONS.md)
 - [Checklist peluncuran](docs/LAUNCH-CHECKLIST.md)
 - [Gate keamanan](docs/SECURITY-REVIEW-GATES.md)
 - [Sumber foto demo](docs/PHOTO-SOURCES.md)

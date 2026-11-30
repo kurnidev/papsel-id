@@ -1,9 +1,17 @@
 export type Role = 'super_admin'|'admin'|'moderator'|'user'|'advertiser'|'agent';
-export interface UserPreferences {language:'id'|'en';theme:'light'|'dark'|'system';[key:string]:unknown}
+export interface UserPreferences {language:'id'|'en'|'zh';theme:'light'|'dark'|'system';[key:string]:unknown}
 export interface User {preferences?:UserPreferences;id:string;name:string;email:string;role:Role;avatarUrl?:string|null;phone?:string;verified:boolean;[key:string]:any}
 export interface Location {id:string;name:string;type:'regency'|'district'|'village';parentId:string|null}
 export interface PropertyImage {id:string;url:string;alt:string}
-export interface Property {id:string;slug:string;title:string;category:string;price:number;negotiable:boolean;landArea:number;buildingArea:number|null;locationId:string;regency:string;district:string;village:string;address:string;description:string;certificate:string;roadAccess:string;facilities:string[];details:Record<string,any>;latitude:number|null;longitude:number|null;status:string;featured:boolean;demo:boolean;images:PropertyImage[];advertiser:{id:string;name:string;verified:boolean};views:number;favorites:number;inquiryCount?:number;createdAt:string;publishedAt:string|null;[key:string]:any}
+export type TransactionType='sale'|'rent';
+export type PriceUnit='total'|'m2'|'hectare';
+export type RentalPeriod='month'|'year'|'season';
+export interface LandDetails {
+ frontage?:number;slope?:number;fillCondition?:string;floodHistory?:string;vehicleAccess?:string;irrigationType?:string;waterSource?:string;waterSeasonality?:string;machineryAccess?:string;growingSeasons?:string|number;plantAge?:number;plantedArea?:number;productiveCondition?:string;transportAccess?:string;advertiserRelationship?:'owner'|'authorized';occupancyStatus?:string;disputeDisclosure?:string;rightsExpiry?:string;zoning?:string;customaryRights?:string;boundaryNotes?:string;accessDirections?:string;surveyMeetingPoint?:string;
+ [key:string]:string|number|boolean|null|undefined;
+}
+export interface ExpiryReminder {propertyId:string;title:string;expiresAt:string;expired:boolean}
+export interface Property {transactionType?:TransactionType;priceUnit?:PriceUnit;rentalPeriod?:RentalPeriod|null;minimumRentalMonths?:number|null;deposit?:number|null;availableFrom?:string|null;availableUntil?:string|null;expiresAt?:string|null;availabilityConfirmedAt?:string|null;locationPrecision?:'exact'|'approximate';boundary?:[number,number][];boundaryDisclaimer?:'illustrative_not_legal_survey';id:string;slug:string;title:string;category:string;price:number;negotiable:boolean;landArea:number;buildingArea:number|null;locationId:string;regency:string;district:string;village:string;address:string;description:string;certificate:string;roadAccess:string;facilities:string[];details:Record<string,any>;latitude:number|null;longitude:number|null;status:string;featured:boolean;demo:boolean;images:PropertyImage[];advertiser:{id:string;name:string;verified:boolean};views:number;favorites:number;inquiryCount?:number;createdAt:string;publishedAt:string|null;[key:string]:any}
 export interface Inquiry {id:string;propertyId:string;propertyTitle:string;name:string;email:string;phone:string;message:string;status:string;createdAt:string;notes?:string;assignedTo?:string;[key:string]:any}
 export interface Notification {id:string;title:string;message:string;titleKey?:string;messageKey?:string;messageVars?:Record<string,string|number>;messageVarKeys?:Record<string,string>;read?:boolean;readAt?:string|null;createdAt:string;[key:string]:any}
 export interface Agent {id:string;name:string;status:string;phone?:string;email?:string;locationId?:string;createdAt:string;[key:string]:any}

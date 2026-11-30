@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 test('central translations, formatting and themes have bounded configuration and safe fallbacks',async()=>{
  const core=await import('../lib/i18n');
  assert.deepEqual(core.normalisePreferences({language:'en',theme:'system'}),{language:'en',theme:'system'});
- assert.deepEqual(core.normalisePreferences({language:'zh',theme:'auto'}),{language:'id',theme:'light'});
+ assert.deepEqual(core.normalisePreferences({language:'xx',theme:'auto'}),{language:'id',theme:'light'});
  assert.equal(core.resolveTheme('system',true),'dark');assert.equal(core.resolveTheme('light',true),'light');
  assert.equal(core.translate('Simpan Perubahan','en'),'Save Changes');
  assert.equal(core.translate('Halo {name}','en',{name:'$& <img>'}),'Halo $& <img>');

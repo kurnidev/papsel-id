@@ -256,9 +256,11 @@ test('public search API applies real category, location, text, price, area and c
   const empty = await search(request, { q: `no-such-listing-${randomUUID()}` });
   expect(empty.items).toEqual([]);
   expect(empty.total).toBe(0);
-  const beyondMaximum = await search(request, { minPrice: Number.MAX_SAFE_INTEGER });
+  const beyondMaximum = await search(request, { minPrice: 1e15 });
   expect(beyondMaximum.items).toEqual([]);
   expect(beyondMaximum.total).toBe(0);
+  const invalidPrice = await request.get('/api/properties', { params: { minPrice: Number.MAX_SAFE_INTEGER } });
+  expect(invalidPrice.status()).toBe(400);
 });
 
 test('public search API sorts, paginates and never exposes unpublished statuses', async ({ request }) => {

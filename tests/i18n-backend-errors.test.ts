@@ -25,10 +25,11 @@ test('structured validation errors localize explicitly without echoing submitted
 });
 
 test('HTTP request errors use explicit language without changing another request locale or trusting payload language',async()=>{
- const request=(language:string)=>new Request('http://localhost/api/action',{method:'POST',headers:{'accept-language':language,origin:'http://localhost','content-type':'application/json'},body:'not-json'});
+ const origin=new URL(process.env.APP_URL||'http://localhost').origin;
+ const request=(language:string)=>new Request(origin+'/api/action',{method:'POST',headers:{'accept-language':language,origin,'content-type':'application/json'},body:'not-json'});
  const en=request('en-GB,en;q=0.9');assert.equal(context(en).language,'en');
- const responses=await Promise.all([handleAction(en),handleAction(request('id')),handleAction(request('zh'))]);
- const bodies=await Promise.all(responses.map(r=>r.json()));assert.equal(bodies[0].error,'Invalid JSON');assert.equal(bodies[1].error,'JSON tidak valid');assert.equal(bodies[2].error,'JSON tidak valid');
+ const responses=await Promise.all([handleAction(en),handleAction(request('id')),handleAction(request('zh')),handleAction(request('xx'))]);
+ const bodies=await Promise.all(responses.map(r=>r.json()));assert.equal(bodies[0].error,'Invalid JSON');assert.equal(bodies[1].error,'JSON tidak valid');assert.equal(bodies[2].error,'JSON 无效');assert.equal(bodies[3].error,'JSON tidak valid');
  const denied=await guard(async()=>{throw new ApiError('Akses ditolak',403)},en);assert.equal((await denied.json()).error,'Access denied');
 });
 

@@ -5,9 +5,9 @@ import {getDatabase} from './db';
 export const COOKIE='papsel_session';
 export async function backend(){return new Backend(await getDatabase())}
 export function requestLanguage(request:Request):Language{
- const explicit=request.headers.get('x-papsel-language');if(explicit)return explicit==='en'?'en':'id';
+ const explicit=request.headers.get('x-papsel-language');if(explicit)return explicit==='en'||explicit==='zh'?explicit:'id';
  const candidates=(request.headers.get('accept-language')||'').slice(0,4096).split(',').map(entry=>{const [tag,...options]=entry.trim().toLowerCase().split(';');const quality=options.find(option=>option.trim().startsWith('q='));const q=quality?Number(quality.trim().slice(2)):1;return {tag,q}}).filter(({q})=>Number.isFinite(q)&&q>0&&q<=1).sort((a,b)=>b.q-a.q);
- for(const {tag}of candidates){if(/^en(?:-|$)/.test(tag))return 'en';if(/^id(?:-|$)/.test(tag))return 'id'}return 'id';
+ for(const {tag}of candidates){if(/^en(?:-|$)/.test(tag))return 'en';if(/^zh(?:-|$)/.test(tag))return 'zh';if(/^id(?:-|$)/.test(tag))return 'id'}return 'id';
 }
 export function context(request:Request):Context{const cookie=request.headers.get('cookie')||'';const token=cookie.split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);const ip=process.env.TRUST_PROXY==='true'?request.headers.get('x-forwarded-for')?.split(',')[0].trim():'local';return {token,language:requestLanguage(request),rateKey:hash(`${process.env.RATE_LIMIT_SALT||'local-development'}:${ip||'local'}`)}}
 export function originGuard(request:Request){const origin=request.headers.get('origin');const expected=new URL(process.env.APP_URL||request.url).origin;if(!origin||origin!==expected)throw new ApiError('Asal permintaan tidak diizinkan',403)}

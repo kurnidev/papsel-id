@@ -19,7 +19,7 @@ test('homepage consumes approved CMS text and banners from bootstrap without dat
   assert.equal(await page.getByRole('link',{name:'Baca panduan'}).getAttribute('href'),'/cara-kerja');
   assert.match(await page.locator('body').innerText(),/Periksa sebelum bertransaksi/);
   assert.match(await page.locator('body').innerText(),/bukan pemilik properti/);
- }finally{await browser.close();}
+ }finally{for(const context of browser.contexts())for(const page of context.pages())await page.unrouteAll({behavior:'wait'});await browser.close();}
 });
 
 test('browser renders hostile CMS text inertly with no unsafe URLs or hydration errors',async()=>{
@@ -39,7 +39,7 @@ test('browser renders hostile CMS text inertly with no unsafe URLs or hydration 
   assert.equal(await page.locator('.hero-links>a').first().getAttribute('href'),'/properti');
   assert.equal(await page.evaluate(()=>Boolean((window as unknown as {cmsExecuted?:boolean}).cmsExecuted)),false);
   assert.deepEqual(errors,[]);
- }finally{await browser.close();}
+ }finally{for(const context of browser.contexts())for(const page of context.pages())await page.unrouteAll({behavior:'wait'});await browser.close();}
 });
 
 test('region photos are explicitly illustrative and mobile card/form text and controls remain usable',async()=>{

@@ -19,7 +19,7 @@ test('validated global preference updates merge atomically and preserve legacy a
   assert.deepEqual(updated.preferences,user.preferences);
   assert.equal(user.role,'user');
   for(const field of ['password_hash','token_hash','sessionToken','suspended'])assert.equal(field in user,false);
-  for(const preferences of [{language:'zh'},{language:'EN'},{theme:'auto'},{theme:null},{language:12},{language:['en']},{theme:['dark']},{bad:{nested:true}},{tooLong:'x'.repeat(501)},JSON.parse('{"__proto__":"polluted"}'),{constructor:'polluted'},{prototype:'polluted'}]){
+  for(const preferences of [{language:'xx'},{language:'EN'},{theme:'auto'},{theme:null},{language:12},{language:['en']},{theme:['dark']},{bad:{nested:true}},{tooLong:'x'.repeat(501)},JSON.parse('{"__proto__":"polluted"}'),{constructor:'polluted'},{prototype:'polluted'}]){
    await assert.rejects(()=>app.action('updatePreferences',{preferences},c));
    assert.deepEqual((await app.user(c.token)).preferences,user.preferences);assert.deepEqual(await stored(),{...legacy,notifications:false,groups:['pribadi']});
   }
@@ -27,7 +27,7 @@ test('validated global preference updates merge atomically and preserve legacy a
   await app.action('logout',{},c);
   const login=await app.action('login',credentials,{});assert.deepEqual(login.user.preferences,user.preferences);
   c.token=login.sessionToken;
-  for(const language of ['id','en'])for(const theme of ['light','dark','system']){
+  for(const language of ['id','en','zh'])for(const theme of ['light','dark','system']){
    const result=await app.action('updatePreferences',{preferences:{language,theme}},{token:login.sessionToken});
    assert.deepEqual(result.preferences,{...user.preferences,language,theme});
    assert.deepEqual(await stored(),{...user.preferences,language,theme});

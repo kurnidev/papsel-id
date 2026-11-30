@@ -17,7 +17,7 @@
 .db-app small{font-size:11px}
 .db-sidebar{position:fixed;z-index:40;inset:0 auto 0 0;width:236px;background:var(--papsel-color-brand-003d2f,#003d2f);color:var(--papsel-color-on-brand-d5e4dd,#d5e4dd);display:flex;flex-direction:column;overflow:auto}
 .db-logo{height:104px;padding:18px 24px 14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border-bottom:1px solid var(--papsel-color-brand-border-ffffff12,#ffffff12)}
-.db-logo img{object-fit:contain;max-height:76px;width:180px;background:var(--papsel-color-logo-paper-fff,#fff);border-radius:5px;padding:5px 9px}
+.db-logo img{object-fit:contain;max-height:76px;width:180px;background:transparent;padding:0}
 .db-nav-group{padding:17px 15px 0}
 .db-nav-group>span{font-size:9px;letter-spacing:1.8px;font-weight:600;color:var(--papsel-color-on-brand-8bad9d,#8bad9d);display:block;padding:0 13px 8px}
 .db-nav-group a{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:6px;margin-bottom:3px;font-size:12px;font-weight:500;transition:background .15s}

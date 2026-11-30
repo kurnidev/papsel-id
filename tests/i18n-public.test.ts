@@ -6,6 +6,7 @@ import {translate} from '../lib/i18n';
 
 const read=(path:string)=>readFileSync(path,'utf8');
 const dictionary=(language:string)=>JSON.parse(read(`lib/locales/${language}/public.json`)) as Record<string,string>;
+const runtimeDictionary=(language:string)=>Object.assign({},...['public','dashboard','land','land-public','workflows','errors','common'].map(namespace=>JSON.parse(read(`lib/locales/${language}/${namespace}.json`)))) as Record<string,string>;
 
 test('public navigation has real English translations and a visitor preferences entry',()=>{
   assert.equal(translate('Cari Properti','en'),'Find Properties');
@@ -34,8 +35,8 @@ test('public interfaces render translated literals, including auth, legal and ma
       }
       if(ts.isCallExpression(node)&&node.expression.getText(ast)==='t'&&node.arguments[0]&&ts.isStringLiteral(node.arguments[0])){
         const key=node.arguments[0].text;
-        assert.ok(Object.hasOwn(dictionary('en'),key),`${file}: missing English ${key}`);
-        assert.ok(Object.hasOwn(dictionary('id'),key),`${file}: missing Indonesian ${key}`);
+        assert.ok(Object.hasOwn(runtimeDictionary('en'),key),`${file}: missing English ${key}`);
+        assert.ok(Object.hasOwn(runtimeDictionary('id'),key),`${file}: missing Indonesian ${key}`);
       }
       ts.forEachChild(node,visit);
     }
@@ -69,7 +70,7 @@ test('all static FAQ, legal, navigation, category and detail labels have diction
 });
 
 test('public dictionary translates enum labels and preserves interpolation data',()=>{
-  for(const [key,value] of Object.entries(dictionary('id')))assert.equal(value,key);
+  for(const [key,value] of Object.entries(dictionary('id'))){if(key.startsWith('articles.'))assert.ok(value.trim()&&value!==key,`${key} has Indonesian UI copy`);else assert.equal(value,key)}
   assert.deepEqual(Object.keys(dictionary('id')).sort(),Object.keys(dictionary('en')).sort());
   assert.equal(translate('Listrik','en'),'Electricity');
   assert.equal(translate('Terjual','en'),'Sold');

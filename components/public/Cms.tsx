@@ -19,13 +19,13 @@ export function cmsHref(value:unknown):string|undefined{
  if(typeof value!=='string'||/[\u0000-\u001f\u007f]/.test(value))return;
  if(!href.startsWith('/')||href.startsWith('//')||/[\\\u0000-\u0020\u007f]/.test(href))return;
  try{const url=new URL(href,'https://papsel.invalid');if(url.origin!=='https://papsel.invalid')return;
-  if(/^\/(?:properti(?:\/[a-zA-Z0-9_-]+)?|peta|tentang|cara-kerja|kontak|faq|syarat-ketentuan|kebijakan-privasi|disclaimer|agen(?:\/[a-zA-Z0-9_-]+)?|daftar|masuk|dashboard\/pasang-iklan)?$/.test(url.pathname))return href;
+  if(/^\/(?:properti(?:\/[a-zA-Z0-9_-]+)?|wawasan(?:\/[a-zA-Z0-9_-]+)?|peta|tentang|cara-kerja|kontak|faq|syarat-ketentuan|kebijakan-privasi|disclaimer|agen(?:\/[a-zA-Z0-9_-]+)?|daftar|masuk|dashboard\/pasang-iklan)?$/.test(url.pathname))return href;
  }catch{return;}
 }
 export function cmsImage(value:unknown):string|undefined{const image=text(value,500);return /^\/(?:images|uploads)\/[a-zA-Z0-9/_-]+\.(?:jpe?g|png|webp|avif)$/i.test(image)?image:undefined;}
 export function homepageContent(settings:Settings){const home=record(parse(settings?.homepage));return {
  heroTitle:text(home.heroTitle,180),heroSubtitle:text(home.heroSubtitle,600),
- heroImage:cmsImage(home.heroImage)||'/images/property-1.jpg',
+ heroImage:cmsImage(home.heroImage)||'/images/hero-papua.png',
  heroImageAlt:text(home.heroImageAlt,200)||'Foto ilustrasi lanskap; bukan dokumentasi lokasi atau properti Papua Selatan',
  ctaLabel:text(home.ctaLabel,80)||'Jelajahi Properti',ctaHref:cmsHref(home.ctaHref)||'/properti'
 };}

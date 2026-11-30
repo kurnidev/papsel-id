@@ -42,7 +42,14 @@ test("generated coverage tokenizes every source color and preserves all original
   let references = 0;
   sourceFiles.forEach((file, index) => {
     const nodes: unknown[] = [];
-    postcss.parse(readFileSync(file, "utf8")).walk(node => {
+    const source=postcss.parse(readFileSync(file, "utf8"));
+    // The approved transparent logo is the sole intentional baseline change.
+    if(file==="components/dashboard/dashboard.css")source.walkRules('.db-logo img',rule=>{
+      const values=new Map<string,string>();rule.walkDecls(decl=>{values.set(decl.prop,decl.value)});
+      assert.equal(values.get('background'),'transparent');assert.equal(values.get('padding'),'0');
+      rule.removeAll();for(const [prop,value] of Object.entries({'object-fit':'contain','max-height':'76px',width:'180px',background:'var(--papsel-color-logo-paper-fff,#fff)','border-radius':'5px',padding:'5px 9px'}))rule.append({prop,value});
+    });
+    source.walk(node => {
       if (node.type === "decl") {
         const original = unwrap(node.value);
         if (/#(?:[\da-f]{3,8})\b|rgba?\(|\b(?:white|black)\b/i.test(original)) {
@@ -114,7 +121,7 @@ test("post-baseline cascade preserves brand panels, semantic states, overlays an
   };
   assert.match(declaration('html[data-theme="dark"] .db-sidebar', "background"), /--papsel-color-brand-/);
   assert.match(declaration('html[data-theme="dark"] .hero-shade', "background"), /--papsel-color-brand-/);
-  assert.match(declaration('html[data-theme="dark"] .db-logo img', "background"), /--papsel-color-logo-paper-/);
+  assert.equal(declaration('html[data-theme="dark"] .db-logo img', "background"), 'transparent');
   assert.match(declaration('html[data-theme="dark"] .db-btn.danger', "border-color"), /--papsel-color-danger-fill-/);
   assert.match(declaration('html[data-theme="dark"] .db-modal-backdrop', "background"), /--papsel-color-overlay-/);
   assert.match(declaration('html[data-theme="dark"] .db-inquiry-list button.active', "background"), /--papsel-color-selected-surface-/);
