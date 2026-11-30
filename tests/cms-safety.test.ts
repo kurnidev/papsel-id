@@ -12,8 +12,8 @@ test('CMS hero preserves required defaults and legal statements for missing or m
   assert.match(html,/Temukan Properti Terbaik/);assert.match(html,/Papua Selatan\./);
   assert.match(html,/Periksa sebelum bertransaksi/);assert.match(html,/bukan pemilik properti/);assert.match(html,/bukan jaminan legalitas/);
  }
- for(const value of [null,[],{heroTitle:[],heroSubtitle:{},heroImage:'javascript:alert(1)'}])assert.equal(homepageContent({homepage:JSON.stringify(value)}).heroImage,'/images/hero-papua.png');
- assert.match(hero({}),/class="hero-photo" src="\/images\/hero-papua.png"/);
+ for(const value of [null,[],{heroTitle:[],heroSubtitle:{},heroImage:'javascript:alert(1)'}])assert.equal(homepageContent({homepage:JSON.stringify(value)}).heroImage,'/images/hero-papua-sunset.png');
+ assert.match(hero({}),/class="hero-photo" src="\/images\/hero-papua-sunset.png"/);
  assert.equal(homepageContent({homepage:JSON.stringify({heroImage:'/images/property-2.jpg'})}).heroImage,'/images/property-2.jpg','explicit CMS selections remain supported');
 });
 test('CMS content is rendered as escaped text and cannot override legal statements or create executable attributes',()=>{

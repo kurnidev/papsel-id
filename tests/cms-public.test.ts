@@ -48,6 +48,12 @@ test('region photos are explicitly illustrative and mobile card/form text and co
   const page=await browser.newPage({viewport:{width:390,height:844}});
   await page.goto(base);
   await page.locator('.location-card').first().waitFor();
+  const regionImages:Record<string,string>={Asmat:'/images/location-asmat.jpg','Boven Digoel':'/images/location-boven-digoel.jpg',Mappi:'/images/location-mappi.jpg',Merauke:'/images/location-merauke.jpg'};
+  assert.equal(await page.locator('.location-card').count(),4);
+  for(const card of await page.locator('.location-card').all()){
+   const name=(await card.locator('h3').innerText()).trim();
+   assert.equal(await card.locator('img').getAttribute('src'),regionImages[name],name);
+  }
   for(const card of await page.locator('.location-card').all())assert.match(await card.innerText(),/Foto ilustrasi/);
   await page.locator('.property-card').first().waitFor();
   const metadata=await page.locator('.property-card').first().locator('.card-location,.card-specs,.card-footer,.card-price small').evaluateAll(nodes=>nodes.map(n=>({text:n.textContent,size:parseFloat(getComputedStyle(n).fontSize)})));
